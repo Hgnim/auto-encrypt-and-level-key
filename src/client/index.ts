@@ -77,18 +77,20 @@ export default async function AEALK(opt: AEALK_Opt) {
     /**
      * 获取解密后的文件
      * @param path 路径，基于root的路径，开头无需斜杠
+     * @param useFullPath 是否使用完整路径，如果为true，将直接使用path作为fetch的参数
      * @param key 密钥，留空则自动读取cookie
      * @returns 成功则返回文件内容；获取文件失败返回1；密钥错误返回2；权限不够返回3
      */
     async function getUint8ArrayFromFile(
         path: string,
+        useFullPath: boolean = false,
         key: string | null = null,
     ): Promise<Uint8Array | number> {
         if (dataFile) {
             const k = key == null ? getKeyFromCookie() : key;
 
             if (k) {
-                const res = await fetch(`${opt.rootPath}/${path}.enc.json`);
+                const res = await fetch(useFullPath ? path : `${opt.rootPath}/${path}.enc.json`);
                 if (res.ok) {
                     const ef: EncFile = JSON.parse(await res.text()) as EncFile;
                     const kl = getKeyLevel(k);
@@ -128,28 +130,32 @@ export default async function AEALK(opt: AEALK_Opt) {
     /**
      * 获取解密后的文件
      * @param path 路径，基于root的路径，开头无需斜杠
+     * @param useFullPath 是否使用完整路径，如果为true，将直接使用path作为fetch的参数
      * @param key 密钥，留空则自动读取cookie
      * @returns 成功则返回文件内容；获取文件失败返回1；密钥错误返回2；权限不够返回3
      */
     async function getStringFromFile(
         path: string,
+        useFullPath: boolean = false,
         key: string | null = null,
     ): Promise<string | number> {
-        const ret = await getUint8ArrayFromFile(path, key);
+        const ret = await getUint8ArrayFromFile(path, useFullPath, key);
         if (typeof ret === "number") return ret;
         else return convUint8ArrayToString(ret);
     }
     /**
      * 获取解密后的文件
      * @param path 路径，基于root的路径，开头无需斜杠
+     * @param useFullPath 是否使用完整路径，如果为true，将直接使用path作为fetch的参数
      * @param key 密钥，留空则自动读取cookie
      * @returns 成功则返回文件内容；获取文件失败返回1；密钥错误返回2；权限不够返回3
      */
     async function getBlobFromFile(
         path: string,
+        useFullPath: boolean = false,
         key: string | null = null,
     ): Promise<Blob | number> {
-        const ret = await getUint8ArrayFromFile(path, key);
+        const ret = await getUint8ArrayFromFile(path, useFullPath, key);
         if (typeof ret === "number") return ret;
         else return new Blob([convUint8ArrayToString(ret) as BlobPart]);
     }
