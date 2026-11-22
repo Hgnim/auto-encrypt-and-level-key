@@ -157,7 +157,7 @@ export default async function AEALK(opt: AEALK_Opt) {
     ): Promise<Blob | number> {
         const ret = await getUint8ArrayFromFile(path, useFullPath, key);
         if (typeof ret === "number") return ret;
-        else return new Blob([convUint8ArrayToString(ret) as BlobPart]);
+        else return new Blob([ret as BlobPart]);
     }
 
     if (initIsSu === null) initIsSu = true;

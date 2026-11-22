@@ -149,27 +149,49 @@ export default function buildEncFiles(opt: BEF_Opt) {
 
     {
         const dataFP: string = path.join(outputDir, 'data.json');
-        const lke: string[] = (() => { 
-            const ot: string[] = [];
-            for (let i = 0; i < opt.levelKeys.length - 1; i++){
-                ot.push(encryptStringToString(opt.levelKeys[i], opt.levelKeys[i + 1]));
-            }
-            return ot;
-        })();
         const lkh: string[] = (() => {
             const ot: string[] = [];
-            for (let i = 0; i < opt.levelKeys.length; i++){
+            for (let i = 0; i < opt.levelKeys.length; i++) {
                 ot.push(getHash(opt.levelKeys[i]));
             }
             return ot;
         })();
-        fs.writeFileSync(
-            dataFP,
-            JSON.stringify({
-                levelKeyEnc: lke,
-                levelKeyHash: lkh,
-            } as DataFile),
-        );
-        if (log) console.log(`数据文件写入：${dataFP}`);
+        let hashCheck: boolean = false;
+        if (fs.existsSync(dataFP)) {
+            if (log) console.log(`发现存在的数据文件，正在检查哈希值：${dataFP}`);
+            const sourceData: DataFile = JSON.parse(fs.readFileSync(dataFP, "utf8"));
+            /*if (lkh === sourceData.levelKeyHash) {
+                hashCheck = true;
+                if (log) console.log(`哈希值一致，跳过数据文件写入。`);
+            }*/
+            hashCheck = true;
+            if (lkh.length === sourceData.levelKeyHash.length) {
+                for (let i = 0; i < lkh.length; i++) {
+                    if (lkh[i] !== sourceData.levelKeyHash[i]) {
+                        hashCheck = false;
+                        break;
+                    }
+                }
+            }else hashCheck = false;
+        }
+        if (!hashCheck) {
+            const lke: string[] = (() => {
+                const ot: string[] = [];
+                for (let i = 0; i < opt.levelKeys.length - 1; i++) {
+                    ot.push(encryptStringToString(opt.levelKeys[i], opt.levelKeys[i + 1]));
+                }
+                return ot;
+            })();
+            fs.writeFileSync(
+                dataFP,
+                JSON.stringify({
+                    levelKeyEnc: lke,
+                    levelKeyHash: lkh,
+                } as DataFile),
+            );
+            if (log) console.log(`数据文件写入：${dataFP}`);
+        } else {
+            if (log) console.log(`哈希值一致，跳过数据文件写入。`);
+        }
     }
 }
