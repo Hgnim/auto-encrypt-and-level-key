@@ -90,7 +90,9 @@ export default async function AEALK(opt: AEALK_Opt) {
             const k = key == null ? getKeyFromCookie() : key;
 
             if (k) {
-                const res = await fetch(useFullPath ? path : `${opt.rootPath}/${path}.enc.json`);
+                const res = await fetch(
+                    useFullPath ? path : `${opt.rootPath}/${path}.enc.json`,
+                );
                 if (res.ok) {
                     const ef: EncFile = JSON.parse(await res.text()) as EncFile;
                     const kl = getKeyLevel(k);
@@ -160,6 +162,45 @@ export default async function AEALK(opt: AEALK_Opt) {
         else return new Blob([ret as BlobPart]);
     }
 
+    /**
+     * 获取密钥
+     * @param level 获取目标密钥的等级
+     * @param key 密钥，留空则自动读取cookie
+     * @returns 成功后返回string密钥。获取数据失败返回1；密钥错误返回2；权限不够返回3
+     */
+    function getKey(
+        level: number,
+        key: string | null = null,
+    ): string | number {
+        if (dataFile) {
+            const k = key == null ? getKeyFromCookie() : key;
+            if (k) {
+                const kl = getKeyLevel(k);
+                if (kl !== false && kl !== null) {
+                    if (kl < level) return 3;
+                    try {
+                        if (level == kl) return k;
+                        
+                        const allKey: string[] = [k];
+                        for (let i = kl; i>=0 ; i--) {
+                            let tmpKey = allKey[kl - i];
+                            
+                            let dec = decryptStringToString(
+                                dataFile.levelKeyEnc[i - 1],
+                                tmpKey,
+                            );
+                            if (level == i - 1) return dec;
+                            else allKey.push(dec);
+                        }
+                    } catch {
+                        return 2;
+                    }
+                } else return 2;
+            } else return 2;
+        } else return 1;
+        return 1;
+    }
+
     if (initIsSu === null) initIsSu = true;
     return {
         initIsSu,
@@ -171,5 +212,6 @@ export default async function AEALK(opt: AEALK_Opt) {
         getUint8ArrayFromFile,
         getStringFromFile,
         getBlobFromFile,
+        getKey,
     };
 }

@@ -8,6 +8,7 @@ const {
     getUint8ArrayFromFile,
     getStringFromFile,
     getBlobFromFile,
+    getKey,
 } = await aealk({
     rootPath: '/aealk',
 });
@@ -36,8 +37,15 @@ async function btn4_click() {
     console.log(await getUint8ArrayFromFile('test1.html'));
     console.log(await getBlobFromFile('test1.html'));
 }
+function btn5_click() {
+    const kl = getKeyLevel('testKey2');
+    for (let i = 0; i <= kl; i++) {
+        console.log(getKey(i, 'testKey2'));
+    }
+}
 
 window.btn1_click = btn1_click;
 window.btn2_click = btn2_click;
 window.btn3_click = btn3_click;
 window.btn4_click = btn4_click;
+window.btn5_click = btn5_click;
