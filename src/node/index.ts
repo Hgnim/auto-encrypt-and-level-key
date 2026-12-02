@@ -40,6 +40,65 @@ export default function buildEncFiles(opt: BEF_Opt) {
 
     checkDir(outputDir);
 
+    let levelKeysHashCheck: boolean = false;
+    {
+        const dataFP: string = path.join(outputDir, "data.json");
+        const lkh: string[] = (() => {
+            const ot: string[] = [];
+            for (let i = 0; i < opt.levelKeys.length; i++) {
+                ot.push(getHash(opt.levelKeys[i]));
+            }
+            return ot;
+        })();
+        let hashCheck: boolean = false;
+        if (fs.existsSync(dataFP)) {
+            if (log)
+                console.log(`发现存在的数据文件，正在检查哈希值：${dataFP}`);
+            const sourceData: DataFile = JSON.parse(
+                fs.readFileSync(dataFP, "utf8"),
+            );
+            /*if (lkh === sourceData.levelKeyHash) {
+                hashCheck = true;
+                if (log) console.log(`哈希值一致，跳过数据文件写入。`);
+            }*/
+            hashCheck = true;
+            if (lkh.length === sourceData.levelKeyHash.length) {
+                for (let i = 0; i < lkh.length; i++) {
+                    if (lkh[i] !== sourceData.levelKeyHash[i]) {
+                        hashCheck = false;
+                        break;
+                    }
+                }
+            } else hashCheck = false;
+        }
+        if (!hashCheck) {
+            const lke: string[] = (() => {
+                const ot: string[] = [];
+                for (let i = 0; i < opt.levelKeys.length - 1; i++) {
+                    ot.push(
+                        encryptStringToString(
+                            opt.levelKeys[i],
+                            opt.levelKeys[i + 1],
+                        ),
+                    );
+                }
+                return ot;
+            })();
+            fs.writeFileSync(
+                dataFP,
+                JSON.stringify({
+                    levelKeyEnc: lke,
+                    levelKeyHash: lkh,
+                } as DataFile),
+            );
+            if (log) console.log(`数据文件写入：${dataFP}`);
+        } else {
+            if (log) console.log(`哈希值一致，跳过数据文件写入。`);
+        }
+
+        levelKeysHashCheck = hashCheck;
+    }
+
     opt.doEnc.forEach(de => {
         const output_path: string | undefined=de.output?.path;
         const output_name: string | undefined=de.output?.name;
@@ -97,7 +156,7 @@ export default function buildEncFiles(opt: BEF_Opt) {
             })();
 
             let hash: string | null = (() => {
-                if (fs.existsSync(outPath)) {
+                if (levelKeysHashCheck && fs.existsSync(outPath)) {
                     const haveFile = JSON.parse(
                         fs.readFileSync(outPath, "utf8"),
                     ) as EncFile;
@@ -113,7 +172,7 @@ export default function buildEncFiles(opt: BEF_Opt) {
             const sourceHash: string = getHash(
                 convUint8ArrayToString(sourceContent),
             );
-            if (hash != sourceHash) {
+            if (!levelKeysHashCheck || hash != sourceHash) {
                 hash = sourceHash;
 
                 const key: string = (() => {
@@ -137,61 +196,15 @@ export default function buildEncFiles(opt: BEF_Opt) {
                     } as EncFile),
                 );
 
-                if (log)
+                if (log) {
+                    if (!levelKeysHashCheck) console.log(`密钥哈希值不一致，强制执行文件加密。`);
                     console.log(
                         `执行文件加密：${iptPath} ==> ${outPath}；哈希值：${hash}`,
                     );
+                }
             } else {
                 if (log) console.log(`哈希值一致，跳过。哈希值：${hash}`);
             }
         });
     });
-
-    {
-        const dataFP: string = path.join(outputDir, 'data.json');
-        const lkh: string[] = (() => {
-            const ot: string[] = [];
-            for (let i = 0; i < opt.levelKeys.length; i++) {
-                ot.push(getHash(opt.levelKeys[i]));
-            }
-            return ot;
-        })();
-        let hashCheck: boolean = false;
-        if (fs.existsSync(dataFP)) {
-            if (log) console.log(`发现存在的数据文件，正在检查哈希值：${dataFP}`);
-            const sourceData: DataFile = JSON.parse(fs.readFileSync(dataFP, "utf8"));
-            /*if (lkh === sourceData.levelKeyHash) {
-                hashCheck = true;
-                if (log) console.log(`哈希值一致，跳过数据文件写入。`);
-            }*/
-            hashCheck = true;
-            if (lkh.length === sourceData.levelKeyHash.length) {
-                for (let i = 0; i < lkh.length; i++) {
-                    if (lkh[i] !== sourceData.levelKeyHash[i]) {
-                        hashCheck = false;
-                        break;
-                    }
-                }
-            }else hashCheck = false;
-        }
-        if (!hashCheck) {
-            const lke: string[] = (() => {
-                const ot: string[] = [];
-                for (let i = 0; i < opt.levelKeys.length - 1; i++) {
-                    ot.push(encryptStringToString(opt.levelKeys[i], opt.levelKeys[i + 1]));
-                }
-                return ot;
-            })();
-            fs.writeFileSync(
-                dataFP,
-                JSON.stringify({
-                    levelKeyEnc: lke,
-                    levelKeyHash: lkh,
-                } as DataFile),
-            );
-            if (log) console.log(`数据文件写入：${dataFP}`);
-        } else {
-            if (log) console.log(`哈希值一致，跳过数据文件写入。`);
-        }
-    }
 }
